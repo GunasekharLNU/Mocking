@@ -1,8 +1,9 @@
-# Database Mocking Demo Project
 
-A comprehensive Java project demonstrating database mocking techniques using **Mockito** and **JUnit 5**.
+# Database Mocking Demo (simplified)
 
-## Project Structure
+This repository contains a minimal Java demo that shows how to mock a database dependency using Mockito and JUnit 5. The project has been reduced to a tiny, self-contained demo so it's easy to explain in a class.
+
+## Current project layout
 
 ```
 Mocking/
@@ -11,193 +12,62 @@ Mocking/
 └── src/
     ├── main/
     │   └── java/
-    │       └── com/
-    │           └── cognizant/
-    │               ├── database/
-    │               │   ├── DatabaseConnection.java
-    │               │   └── DatabaseConnectionImpl.java
-    │               ├── model/
-    │               │   ├── User.java
-    │               │   └── Product.java
-    │               ├── repository/
-    │               │   ├── UserRepository.java
-    │               │   └── ProductRepository.java
-    │               └── service/
-    │                   ├── UserService.java
-    │                   └── ProductService.java
+    │       └── com/cognizant/simpledemo/
+    │           ├── User.java
+    │           ├── UserRepository.java
+    │           └── UserService.java
     └── test/
         └── java/
-            └── com/
-                └── cognizant/
-                    ├── database/
-                    │   └── DatabaseConnectionTest.java
-                    ├── repository/
-                    │   ├── UserRepositoryTest.java
-                    │   └── ProductRepositoryTest.java
-                    └── service/
-                        ├── UserServiceTest.java
-                        └── ProductServiceTest.java
+            └── com/cognizant/simpledemo/
+                └── UserServiceMockTest.java
 ```
 
-## Technologies Used
+Files to focus on when teaching:
+- `UserService` — the System Under Test (business logic)
+- `UserRepository` — interface that represents DB operations (this is what we mock)
+- `User` — simple POJO used as test data
+- `UserServiceMockTest` — the short, well-commented Mockito test you can demo live
 
-- **Java 11**
-- **Maven** - Build and dependency management
-- **JUnit 5** - Testing framework
-- **Mockito 5** - Mocking framework
-- **H2 Database** - In-memory database (optional for integration tests)
+## Quick prerequisites
+- Java 11 or newer
+- Maven 3.6 or newer
 
-## Key Features
+## Run the demo tests
 
-### 1. **Database Interface Abstraction**
-- `DatabaseConnection` interface for easy mocking
-- Supports queries, updates, batch operations, and transactions
+Run only the demo test class (fast):
 
-### 2. **Comprehensive Test Coverage**
-- **Repository Layer Tests**: Mock database connections and ResultSet
-- **Service Layer Tests**: Mock repository dependencies
-- **Database Connection Tests**: Mock JDBC components
-
-### 3. **Mockito Features Demonstrated**
-- `@Mock` annotation for creating mocks
-- `@ExtendWith(MockitoExtension.class)` for JUnit 5 integration
-- `when().thenReturn()` for stubbing method calls
-- `verify()` for verifying method invocations
-- `times()`, `never()`, `any()`, `eq()` argument matchers
-- Exception throwing with `thenThrow()`
-- `doNothing()` for void methods
-
-### 4. **Test Scenarios Covered**
-- ✅ Successful database operations
-- ✅ Handling empty results
-- ✅ Exception handling and error scenarios
-- ✅ Input validation
-- ✅ Transaction management (commit/rollback)
-- ✅ Batch operations
-- ✅ Parameterized tests
-
-## Setup Instructions
-
-### Prerequisites
-- Java 11 or higher
-- Maven 3.6 or higher
-
-### Installation
-
-1. **Clone or navigate to the project directory**:
-   ```bash
-   cd "c:\Users\2460592\OneDrive - Cognizant\Desktop\Mocking"
-   ```
-
-2. **Build the project**:
-   ```bash
-   mvn clean install
-   ```
-
-3. **Run all tests**:
-   ```bash
-   mvn test
-   ```
-
-4. **Run specific test class**:
-   ```bash
-   mvn test -Dtest=UserRepositoryTest
-   mvn test -Dtest=ProductServiceTest
-   ```
-
-5. **Run with coverage** (if jacoco plugin added):
-   ```bash
-   mvn clean test jacoco:report
-   ```
-
-## Test Examples
-
-### Example 1: Mocking Database Query
-```java
-@Test
-void testFindById_Success() throws SQLException {
-    // Arrange
-    when(mockDatabaseConnection.executeQuery(anyString(), eq(userId)))
-            .thenReturn(mockResultSet);
-    when(mockResultSet.next()).thenReturn(true);
-    when(mockResultSet.getInt("id")).thenReturn(1);
-    when(mockResultSet.getString("name")).thenReturn("John Doe");
-
-    // Act
-    Optional<User> result = userRepository.findById(userId);
-
-    // Assert
-    assertTrue(result.isPresent());
-    assertEquals("John Doe", result.get().getName());
-    verify(mockDatabaseConnection, times(1)).executeQuery(anyString(), eq(userId));
-}
+```powershell
+cd "c:\Users\2460592\OneDrive - Cognizant\Desktop\Mocking"
+mvn -Dtest=com.cognizant.simpledemo.UserServiceMockTest test
 ```
 
-### Example 2: Mocking Repository in Service Layer
-```java
-@Test
-void testCreateUser_Success() throws SQLException {
-    // Arrange
-    User newUser = new User("Test User", "test@example.com", "5555555555");
-    when(mockUserRepository.existsByEmail(newUser.getEmail())).thenReturn(false);
-    when(mockUserRepository.save(newUser)).thenReturn(1);
+Run all tests (also fast for this tiny project):
 
-    // Act
-    boolean result = userService.createUser(newUser);
-
-    // Assert
-    assertTrue(result);
-    verify(mockUserRepository, times(1)).save(newUser);
-}
+```powershell
+mvn test
 ```
 
-### Example 3: Testing Exception Scenarios
-```java
-@Test
-void testFindById_SQLException() throws SQLException {
-    // Arrange
-    when(mockDatabaseConnection.executeQuery(anyString(), eq(userId)))
-            .thenThrow(new SQLException("Database connection failed"));
+## What to show in class (suggested flow)
+1. Open `UserServiceMockTest` and explain the Arrange–Act–Assert pattern:
+   - `@Mock` creates a fake `UserRepository`.
+   - `when(...).thenReturn(...)` tells the mock what to return.
+   - Call the `UserService` method (SUT).
+   - Assert results and `verify(...)` interactions.
+2. Open `UserService` to show where the repository is used and why constructor injection makes mocking simple.
+3. Run the demo test and show the console summary: `BUILD SUCCESS` and test counts.
+4. Optionally, make a small change to the stubbing to show a failing test and re-run to demonstrate how tests catch issues.
 
-    // Act & Assert
-    assertThrows(SQLException.class, () -> userRepository.findById(userId));
-}
-```
+## Short explanation to read aloud
+“Mocks are lightweight fakes for dependencies. They let us test business logic without a real database, so tests are fast and deterministic. In the demo, `UserService` is our class under test and `UserRepository` is mocked with Mockito. We stub the repository’s behavior and verify interactions.”
 
-## Running Tests in IDE
+## Next steps (optional)
+- I can produce a 1-page speaker script or 2-slide PDF for your presentation.
+- I can also add a pre-made failing-change so you can switch between passing and failing demos live.
 
-### IntelliJ IDEA
-1. Right-click on `src/test/java` folder
-2. Select "Run 'All Tests'"
+---
 
-### Eclipse
-1. Right-click on the project
-2. Select "Run As" → "JUnit Test"
+If you'd like me to add the speaker script or slide snippets, tell me which one and I'll create it.
 
-### VS Code
-1. Install "Java Test Runner" extension
-2. Click on the test method or class
-3. Click "Run Test" that appears above the method
-
-## Key Concepts Demonstrated
-
-### 1. **Mock vs Stub**
-- **Mocks**: Verify behavior (method calls, interactions)
-- **Stubs**: Provide predefined responses
-
-### 2. **Test Organization**
-- **Arrange**: Set up test data and configure mocks
-- **Act**: Execute the code under test
-- **Assert**: Verify results and interactions
-
-### 3. **Dependency Injection**
-- Constructor injection used throughout for easy mocking
-- Interface-based design for flexibility
-
-### 4. **Test Isolation**
-- Each test is independent
-- `@BeforeEach` sets up fresh mocks
-- No shared state between tests
 
 ## Common Mockito Methods
 
